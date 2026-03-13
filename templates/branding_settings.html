@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Logo del sistema | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid two-columns">
+    <article class="card">
+      <div class="section-head">
+        <h2>Logo del sistema</h2>
+      </div>
+      <form method="post" class="form-stack" enctype="multipart/form-data">
+        <label>
+          Cargar logo
+          <input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp" required>
+        </label>
+        <p class="helper-text">Este logo se mostrara en el menu principal y en el gafete. Usa una imagen con fondo limpio para que se vea mejor.</p>
+        <button type="submit">Guardar logo</button>
+      </form>
+    </article>
+
+    <article class="card">
+      <div class="section-head">
+        <h2>Vista actual</h2>
+      </div>
+      {% if branding.logo_path %}
+        <div class="branding-preview">
+          <img
+            class="branding-preview-image"
+            src="{{ url_for('static', filename=branding.logo_path, v=branding.logo_version or 1) }}"
+            alt="Logo actual"
+          >
+        </div>
+        <form method="post" onsubmit="return confirm('Se eliminara el logo actual. Continuar?');">
+          <input type="hidden" name="action" value="delete">
+          <button type="submit" class="danger-button">Eliminar logo</button>
+        </form>
+      {% else %}
+        <p class="empty">Todavia no hay un logo cargado.</p>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

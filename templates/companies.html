@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Empresas | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid two-columns">
+    <article class="card">
+      <div class="section-head">
+        <h2>Nueva empresa</h2>
+      </div>
+      <form method="post" class="form-stack">
+        <label>
+          Nombre de la empresa
+          <input type="text" name="name" placeholder="Constructora Norte" required>
+        </label>
+        <label>
+          RFC
+          <input type="text" name="rfc" placeholder="ABC123456XYZ" required>
+        </label>
+        <label>
+          Contacto
+          <input type="text" name="contact_name" placeholder="Ana Lopez">
+        </label>
+        <label>
+          Telefono
+          <input type="text" name="contact_phone" placeholder="5551234567">
+        </label>
+        <p class="helper-text">El RFC funciona como clave unica para evitar empresas repetidas.</p>
+        <button type="submit">Guardar empresa</button>
+      </form>
+    </article>
+
+    <article class="card">
+      <div class="section-head">
+        <h2>Empresas registradas</h2>
+      </div>
+      {% if companies %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Empresa</th>
+                <th>RFC</th>
+                <th>Contacto</th>
+                <th>Telefono</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for company in companies %}
+                <tr>
+                  <td>{{ company.name }}</td>
+                  <td>{{ company.rfc }}</td>
+                  <td>{{ company.contact_name or "-" }}</td>
+                  <td>{{ company.contact_phone or "-" }}</td>
+                  <td class="actions-cell">
+                    <a class="table-link" href="{{ url_for('edit_company', company_id=company.id) }}">Editar</a>
+                    {% if current_user.role in ('admin', 'supervisor') %}
+                      <form method="post" action="{{ url_for('delete_company', company_id=company.id) }}" onsubmit="return confirm('Se eliminara la empresa si no tiene contratistas asociados. Continuar?');">
+                        <button type="submit" class="danger-button">Eliminar</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">Aun no hay empresas registradas.</p>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

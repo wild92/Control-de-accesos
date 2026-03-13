@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Cursos | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid two-columns">
+    <article class="card">
+      <div class="section-head">
+        <h2>Alta de curso</h2>
+      </div>
+      <form method="post" class="form-stack">
+        <label>
+          Nombre del curso
+          <input type="text" name="name" placeholder="DC-3 Trabajo en alturas" required>
+        </label>
+        <p class="helper-text">Este catalogo alimenta la lista desplegable al registrar cursos a los contratistas.</p>
+        <button type="submit">Guardar curso</button>
+      </form>
+    </article>
+
+    <article class="card">
+      <div class="section-head">
+        <h2>Cursos registrados</h2>
+      </div>
+      {% if courses %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Curso</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for course in courses %}
+                <tr>
+                  <td>{{ course.name }}</td>
+                  <td class="actions-cell">
+                    {% if current_user.role in ('admin', 'supervisor') %}
+                      <form method="post" action="{{ url_for('delete_course', course_id=course.id) }}" onsubmit="return confirm('Se eliminara el curso si aun no esta asignado. Continuar?');">
+                        <button type="submit" class="danger-button">Eliminar</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">Aun no hay cursos registrados en el catalogo.</p>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Personal | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid single-column">
+    <article class="card">
+      <div class="section-head">
+        <h2>Personal registrado</h2>
+        <div class="section-head-actions">
+          <a class="button-link" href="{{ url_for('new_contractor') }}">Nuevo registro</a>
+        </div>
+      </div>
+      <form method="get" class="toolbar-filter">
+        <label>
+          Filtrar por empresa
+          <select name="company_id">
+            <option value="">Todas las empresas</option>
+            {% for company in companies %}
+              <option value="{{ company.id }}" {% if selected_company == company.id|string %}selected{% endif %}>
+                {{ company.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Buscar por nombre, CURP, celular o clave
+          <input type="text" name="q" value="{{ search_term or '' }}" placeholder="Ej. Williams, QUCW, 5512345678, NORTE-0001">
+        </label>
+        <div class="toolbar-actions">
+          <button type="submit">Aplicar filtros</button>
+          <a class="ghost-button" href="{{ url_for('contractors') }}">Limpiar</a>
+        </div>
+      </form>
+      {% if contractors %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>CURP</th>
+                <th>Celular</th>
+                <th>Empresa</th>
+                <th>RFC</th>
+                <th>Gafete</th>
+                <th>Etiqueta</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for contractor in contractors %}
+                <tr class="{% if contractor.is_blocked %}blocked-row{% endif %}">
+                  <td>
+                    <a class="table-link" href="{{ url_for('contractor_detail', contractor_id=contractor.id) }}">{{ contractor.full_name }}</a>
+                    {% if contractor.is_blocked %}
+                      <span class="lock-badge" title="Bloqueado">Bloqueado</span>
+                      <div class="block-summary">
+                        <span>Bloqueado hasta: {{ contractor.blocked_until }}</span>
+                        <span>Motivo: {{ contractor.block_reason }}</span>
+                        {% if contractor.block_comment %}
+                          <span>Comentario: {{ contractor.block_comment }}</span>
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                  </td>
+                  <td>{{ contractor.personnel_type }}</td>
+                  <td>{{ contractor.curp or "-" }}</td>
+                  <td>{{ contractor.phone or "-" }}</td>
+                  <td>{{ contractor.company }}</td>
+                  <td>{{ contractor.rfc }}</td>
+                  <td>{{ contractor.badge_id }}</td>
+                  <td><a class="table-link" href="{{ url_for('label', contractor_id=contractor.id) }}" target="_blank">Generar</a></td>
+                  <td class="actions-cell stacked-actions">
+                    <a class="table-link" href="{{ url_for('edit_contractor', contractor_id=contractor.id) }}">Editar</a>
+                    {% if current_user.role in ('admin', 'supervisor') %}
+                      {% if contractor.is_blocked %}
+                        <form method="post" action="{{ url_for('unblock_contractor', contractor_id=contractor.id) }}">
+                          <button type="submit" class="ghost-button">Quitar bloqueo</button>
+                        </form>
+                      {% else %}
+                        <button
+                          type="button"
+                          class="ghost-button block-launch"
+                          data-block-id="{{ contractor.id }}"
+                          data-block-name="{{ contractor.full_name }}"
+                          data-block-type="{{ contractor.personnel_type }}"
+                          data-block-company="{{ contractor.company }}"
+                          data-block-badge="{{ contractor.badge_id }}"
+                        >
+                          Bloquear
+                        </button>
+                      {% endif %}
+                      <form method="post" action="{{ url_for('delete_contractor', contractor_id=contractor.id) }}" onsubmit="return confirm('Se eliminara el contratista y sus movimientos. Continuar?');">
+                        <button type="submit" class="danger-button">Eliminar</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">Aun no hay personal registrado.</p>
+      {% endif %}
+    </article>
+  </section>
+
+  <div id="block-modal-backdrop" class="qr-modal-backdrop is-hidden">
+    <article class="qr-modal-card block-modal-card">
+      <div class="qr-modal-header">
+        <div>
+          <p class="entry-kicker">Control de acceso</p>
+          <h2>Bloquear acceso</h2>
+        </div>
+        <button type="button" class="ghost-button" id="block-modal-close">Cerrar</button>
+      </div>
+      <div class="block-person-summary">
+        <strong id="block-person-name">Personal seleccionado</strong>
+        <span id="block-person-type">Tipo</span>
+        <span id="block-person-company">Empresa</span>
+        <span id="block-person-badge">Gafete</span>
+      </div>
+      <form method="post" id="block-modal-form" class="form-stack">
+        <label>
+          Tiempo de veto
+          <select name="duration" required>
+            <option value="">Selecciona un tiempo</option>
+            {% for duration_value, duration_label in block_duration_options %}
+              <option value="{{ duration_value }}">{{ duration_label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Motivo de bloqueo
+          <input type="text" name="block_reason" placeholder="Motivo de bloqueo" required>
+        </label>
+        <label>
+          Comentario adicional
+          <textarea name="block_comment" rows="3" placeholder="Comentario adicional"></textarea>
+        </label>
+        <button type="submit" class="danger-button">Confirmar bloqueo</button>
+      </form>
+    </article>
+  </div>
+  <script>
+    (() => {
+      const blockBackdrop = document.getElementById("block-modal-backdrop");
+      const blockClose = document.getElementById("block-modal-close");
+      const blockForm = document.getElementById("block-modal-form");
+      const blockLaunchers = document.querySelectorAll(".block-launch");
+      const blockName = document.getElementById("block-person-name");
+      const blockType = document.getElementById("block-person-type");
+      const blockCompany = document.getElementById("block-person-company");
+      const blockBadge = document.getElementById("block-person-badge");
+
+      if (blockBackdrop && blockClose && blockForm) {
+        const openBlockModal = (button) => {
+          blockName.textContent = button.dataset.blockName;
+          blockType.textContent = `Tipo: ${button.dataset.blockType}`;
+          blockCompany.textContent = `Empresa: ${button.dataset.blockCompany}`;
+          blockBadge.textContent = `Gafete: ${button.dataset.blockBadge}`;
+          blockForm.action = `/contractors/${button.dataset.blockId}/block`;
+          blockForm.reset();
+          blockBackdrop.classList.remove("is-hidden");
+        };
+
+        const closeBlockModal = () => {
+          blockBackdrop.classList.add("is-hidden");
+        };
+
+        blockLaunchers.forEach((button) => {
+          button.addEventListener("click", () => openBlockModal(button));
+        });
+        blockClose.addEventListener("click", closeBlockModal);
+        blockBackdrop.addEventListener("click", (event) => {
+          if (event.target === blockBackdrop) closeBlockModal();
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && !blockBackdrop.classList.contains("is-hidden")) {
+            closeBlockModal();
+          }
+        });
+      }
+    })();
+  </script>
+{% endblock %}

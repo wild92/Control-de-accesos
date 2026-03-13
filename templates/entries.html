@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Nueva entrada | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="entry-overlay-shell">
+    <article class="card entry-compact-card">
+      <p class="entry-kicker">Captura rapida</p>
+      <div class="section-head">
+        <h2>Registrar entrada</h2>
+      </div>
+
+      <form method="get" class="toolbar-filter compact-filter">
+        <label>
+          Empresa
+          <select name="company_id" onchange="this.form.submit()">
+            <option value="">Todas las empresas</option>
+            {% for company in companies %}
+              <option value="{{ company.id }}" {% if selected_company == company.id|string %}selected{% endif %}>{{ company.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="toolbar-actions">
+          <a class="ghost-button" href="{{ url_for('entries') }}">Limpiar</a>
+        </div>
+      </form>
+
+      <form method="post" class="form-stack">
+        <input type="hidden" name="action" value="manual">
+        <input type="hidden" name="company_id" value="{{ selected_company }}">
+        <label>
+          Contratista
+          <select name="contractor_id">
+            <option value="">Selecciona un contratista</option>
+            {% for contractor in contractors %}
+              <option value="{{ contractor.id }}" {% if selected_contractor == contractor.id|string %}selected{% endif %}>
+                {{ contractor.full_name }} - {{ contractor.personnel_type }} - {{ contractor.company }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          O clave / gafete
+          <input list="badge-list" type="text" name="badge_id" placeholder="NORTE-0001">
+        </label>
+        <datalist id="badge-list">
+          {% for contractor in contractors %}
+            <option value="{{ contractor.badge_id }}">{{ contractor.full_name }} - {{ contractor.personnel_type }} - {{ contractor.company }}</option>
+          {% endfor %}
+        </datalist>
+        <label>
+          Motivo de visita
+          <textarea name="notes" rows="3" placeholder="Motivo, area, supervisor o persona a visitar" required></textarea>
+        </label>
+        <button type="submit">Guardar entrada</button>
+      </form>
+
+      {% if contractor_detail %}
+        <div class="mini-card focus-card">
+          <strong>{{ contractor_detail.full_name }}</strong>
+          <span>Tipo: {{ contractor_detail.personnel_type }}</span>
+          <span>{{ contractor_detail.company }}</span>
+          <span>ID: {{ contractor_detail.badge_id }}</span>
+          {% if contractor_detail.phone %}
+            <span>Celular: {{ contractor_detail.phone }}</span>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="mini-card focus-card">
+          <strong>Formulario listo</strong>
+          <span>Selecciona un contratista o escribe la clave manualmente para registrar el acceso.</span>
+        </div>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

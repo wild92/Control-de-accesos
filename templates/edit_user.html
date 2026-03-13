@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Editar usuario | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid single-column">
+    <article class="card">
+      <div class="section-head">
+        <h2>Editar usuario</h2>
+        <a class="ghost-button" href="{{ url_for('users') }}">Volver</a>
+      </div>
+      <form method="post" class="form-stack">
+        <label>
+          Usuario
+          <input type="text" value="{{ user.username }}" disabled>
+        </label>
+        <label>
+          Nombre completo
+          <input type="text" name="full_name" value="{{ user.full_name }}" required>
+        </label>
+        <label>
+          Rol
+          <select name="role" required>
+            {% for role_value, role_label in user_roles %}
+              <option value="{{ role_value }}" {% if user.role == role_value %}selected{% endif %}>{{ role_label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Nueva contrasena
+          <input type="password" name="password" placeholder="Solo si la quieres cambiar">
+        </label>
+        <label>
+          Estatus
+          <select name="is_active" required>
+            <option value="1" {% if user.is_active %}selected{% endif %}>Activo</option>
+            <option value="0" {% if not user.is_active %}selected{% endif %}>Inactivo</option>
+          </select>
+        </label>
+        <button type="submit">Guardar cambios</button>
+      </form>
+    </article>
+  </section>
+{% endblock %}

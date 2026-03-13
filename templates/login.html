@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Login | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="login-shell">
+    <article class="card login-card">
+      <p class="entry-kicker">Acceso seguro</p>
+      <h2>Iniciar sesion</h2>
+      <p class="helper-text">Ingresa con tu usuario y contrasena para entrar al sistema.</p>
+      <form method="post" class="form-stack">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <label>
+          Usuario
+          <input type="text" name="username" placeholder="Williams Quinteros" required>
+        </label>
+        <label>
+          Contrasena
+          <input type="password" name="password" placeholder="Tu contrasena" required>
+        </label>
+        <button type="submit">Entrar</button>
+      </form>
+    </article>
+  </section>
+{% endblock %}

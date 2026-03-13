@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}Panel | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="hero">
+    <a class="card stat-card {% if not selected_active_type %}active-stat-card{% endif %}" href="{{ url_for('index', company_id=selected_company, q=search_term) }}#instalaciones">
+      <p>Total en planta</p>
+      <strong>{{ active_entries|length }}</strong>
+    </a>
+    <a class="card stat-card {% if selected_active_type == 'Visitante' %}active-stat-card{% endif %}" href="{{ url_for('index', company_id=selected_company, q=search_term, active_type='Visitante') }}#instalaciones">
+      <p>Visitantes en planta</p>
+      <strong>{{ active_summary["Visitante"] }}</strong>
+    </a>
+    <a class="card stat-card {% if selected_active_type == 'Contratista' %}active-stat-card{% endif %}" href="{{ url_for('index', company_id=selected_company, q=search_term, active_type='Contratista') }}#instalaciones">
+      <p>Contratistas en planta</p>
+      <strong>{{ active_summary["Contratista"] }}</strong>
+    </a>
+    <a class="card stat-card {% if selected_active_type == 'Transportista' %}active-stat-card{% endif %}" href="{{ url_for('index', company_id=selected_company, q=search_term, active_type='Transportista') }}#instalaciones">
+      <p>Transportistas en planta</p>
+      <strong>{{ active_summary["Transportista"] }}</strong>
+    </a>
+    <a class="card stat-card {% if selected_active_type == 'Proveedor' %}active-stat-card{% endif %}" href="{{ url_for('index', company_id=selected_company, q=search_term, active_type='Proveedor') }}#instalaciones">
+      <p>Proveedores en planta</p>
+      <strong>{{ active_summary["Proveedor"] }}</strong>
+    </a>
+  </section>
+
+  <section class="grid">
+    <article class="card" id="instalaciones">
+      <div class="section-head">
+        <h2>Dentro de las instalaciones</h2>
+        <div class="section-head-actions">
+          <button
+            type="button"
+            class="button-link"
+            data-qr-action="qr_checkin"
+            data-qr-title="Registrar acceso QR"
+            data-qr-button="Registrar acceso QR"
+          >
+            Registrar acceso QR
+          </button>
+          <button
+            type="button"
+            class="button-link"
+            data-qr-action="qr_checkout"
+            data-qr-title="Registrar salida QR"
+            data-qr-button="Registrar salida QR"
+          >
+            Registrar salida QR
+          </button>
+          <button
+            type="button"
+            class="button-link"
+            id="manual-entry-launch"
+          >
+            Registrar entrada
+          </button>
+        </div>
+      </div>
+      <form method="get" class="toolbar-filter">
+        <input type="hidden" name="active_type" value="{{ selected_active_type }}">
+        <label>
+          Filtrar por empresa
+          <select name="company_id">
+            <option value="">Todas las empresas</option>
+            {% for company in companies %}
+              <option value="{{ company.id }}" {% if selected_company == company.id|string %}selected{% endif %}>
+                {{ company.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Buscar por nombre o clave
+          <input type="text" name="q" value="{{ search_term or '' }}" placeholder="Ej. Williams o NORTE-0001">
+        </label>
+        <div class="toolbar-actions">
+          <button type="submit">Aplicar filtros</button>
+          <a class="ghost-button" href="{{ url_for('index') }}#instalaciones">Limpiar</a>
+        </div>
+      </form>
+
+      {% if selected_active_type %}
+        <div class="mini-card focus-card">
+          <strong>Filtro activo</strong>
+          <span>Mostrando solo: {{ selected_active_type }}</span>
+        </div>
+      {% endif %}
+
+      {% if active_entries %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Celular</th>
+                <th>Empresa</th>
+                <th>Gafete</th>
+                <th>Hora de entrada</th>
+                <th>Motivo / con quien entra</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for entry in active_entries %}
+                <tr>
+                  <td>{{ entry.full_name }}</td>
+                  <td>{{ entry.personnel_type }}</td>
+                  <td>{{ entry.phone or "-" }}</td>
+                  <td>{{ entry.company }}</td>
+                  <td>{{ entry.badge_id }}</td>
+                  <td>{{ entry.check_in.replace('T', ' ') }}</td>
+                  <td>{{ entry.notes or "-" }}</td>
+                  <td>
+                    <form method="post" action="{{ url_for('checkout', entry_id=entry.id) }}">
+                      <button type="submit">Registrar salida</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No hay personal activo en este momento.</p>
+      {% endif %}
+    </article>
+
+    <article class="card">
+      <div class="section-head">
+        <h2>Movimientos recientes</h2>
+      </div>
+      {% if recent_entries %}
+        <ul class="activity-list">
+          {% for entry in recent_entries %}
+            <li>
+              <strong>{{ entry.full_name }}</strong> - {{ entry.company }}
+              <span>Clave: {{ entry.badge_id }}</span>
+              <span>Entrada: {{ entry.check_in.replace('T', ' ') }}</span>
+              <span>Salida: {{ entry.check_out.replace('T', ' ') if entry.check_out else 'Pendiente' }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">Todavia no hay movimientos registrados.</p>
+      {% endif %}
+    </article>
+  </section>
+
+  <div id="qr-modal-backdrop" class="qr-modal-backdrop is-hidden">
+    <article class="qr-modal-card">
+      <div class="qr-modal-header">
+        <div>
+          <p class="entry-kicker">Pistola lectora</p>
+          <h2 id="qr-modal-title">Registrar acceso QR</h2>
+        </div>
+        <button type="button" class="ghost-button" id="qr-modal-close">Cerrar</button>
+      </div>
+      <form method="post" action="{{ url_for('entries') }}" class="form-stack qr-modal-form">
+        <input type="hidden" name="action" id="qr-modal-action" value="qr_checkin">
+        <label>
+          Escanear gafete
+          <input type="text" name="qr_value" id="qr-modal-input" placeholder="Escanea aqui el QR del gafete" autocomplete="off">
+        </label>
+        <label id="qr-reason-field">
+          Motivo de visita
+          <textarea name="notes" id="qr-modal-notes" rows="3" placeholder="Motivo, area, supervisor o persona a visitar"></textarea>
+        </label>
+        <button type="submit" id="qr-modal-submit">Registrar acceso QR</button>
+      </form>
+    </article>
+  </div>
+
+  <div id="manual-entry-backdrop" class="qr-modal-backdrop is-hidden">
+    <article class="qr-modal-card manual-entry-modal">
+      <div class="qr-modal-header">
+        <div>
+          <p class="entry-kicker">Captura rapida</p>
+          <h2>Registrar entrada</h2>
+        </div>
+        <button type="button" class="ghost-button" id="manual-entry-close">Cerrar</button>
+      </div>
+      <form method="post" action="{{ url_for('entries') }}" class="form-stack">
+        <input type="hidden" name="action" value="manual">
+        <label>
+          Tipo de personal
+          <select name="personnel_type" id="manual-type-select">
+            <option value="">Todos los tipos</option>
+            {% for personnel_type in personnel_types %}
+              <option value="{{ personnel_type }}">{{ personnel_type }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label id="manual-company-field">
+          Empresa
+          <select name="company_id" id="manual-company-select">
+            <option value="">Todas las empresas</option>
+            {% for company in companies %}
+              <option value="{{ company.id }}">{{ company.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          <span id="manual-person-label">Contratista</span>
+          <select name="contractor_id" id="manual-contractor-select">
+            <option value="" id="manual-contractor-placeholder">Selecciona un contratista</option>
+            {% for contractor in manual_contractors %}
+              <option value="{{ contractor.id }}" data-company-id="{{ contractor.company_id or '' }}" data-personnel-type="{{ contractor.personnel_type }}">
+                {{ contractor.full_name }} - {{ contractor.personnel_type }} - {{ contractor.company }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          O clave / gafete
+          <input list="manual-badge-list" type="text" name="badge_id" placeholder="NORTE-0001">
+        </label>
+        <datalist id="manual-badge-list">
+          {% for contractor in manual_contractors %}
+            <option value="{{ contractor.badge_id }}">{{ contractor.full_name }} - {{ contractor.personnel_type }} - {{ contractor.company }}</option>
+          {% endfor %}
+        </datalist>
+        <label>
+          Motivo de visita
+          <textarea name="notes" rows="3" placeholder="Motivo, area, supervisor o persona a visitar" required></textarea>
+        </label>
+        <button type="submit">Guardar entrada</button>
+      </form>
+    </article>
+  </div>
+
+  <script>
+    (() => {
+      const backdrop = document.getElementById("qr-modal-backdrop");
+      const title = document.getElementById("qr-modal-title");
+      const submit = document.getElementById("qr-modal-submit");
+      const action = document.getElementById("qr-modal-action");
+      const notes = document.getElementById("qr-modal-notes");
+      const qrReasonField = document.getElementById("qr-reason-field");
+      const input = document.getElementById("qr-modal-input");
+      const close = document.getElementById("qr-modal-close");
+      const launchers = document.querySelectorAll("[data-qr-action]");
+      const manualBackdrop = document.getElementById("manual-entry-backdrop");
+      const manualLaunch = document.getElementById("manual-entry-launch");
+      const manualClose = document.getElementById("manual-entry-close");
+      const manualTypeSelect = document.getElementById("manual-type-select");
+      const manualCompanyField = document.getElementById("manual-company-field");
+      const manualCompanySelect = document.getElementById("manual-company-select");
+      const manualPersonLabel = document.getElementById("manual-person-label");
+      const manualContractorPlaceholder = document.getElementById("manual-contractor-placeholder");
+      const manualContractorSelect = document.getElementById("manual-contractor-select");
+
+      const openModal = (mode, modalTitle, buttonLabel) => {
+        action.value = mode;
+        title.textContent = modalTitle;
+        submit.textContent = buttonLabel;
+        const isCheckout = mode === "qr_checkout";
+        qrReasonField.style.display = isCheckout ? "none" : "grid";
+        notes.required = !isCheckout;
+        notes.value = "";
+        input.value = "";
+        backdrop.classList.remove("is-hidden");
+        window.setTimeout(() => input.focus(), 60);
+      };
+
+      const closeModal = () => {
+        backdrop.classList.add("is-hidden");
+      };
+
+      const filterManualContractors = () => {
+        const personnelType = manualTypeSelect.value;
+        const companyId = manualCompanySelect.value;
+        Array.from(manualContractorSelect.options).forEach((option, index) => {
+          if (index === 0) {
+            option.hidden = false;
+            return;
+          }
+          const typeMismatch = Boolean(personnelType) && option.dataset.personnelType !== personnelType;
+          const companyMismatch = Boolean(companyId) && option.dataset.companyId !== companyId;
+          option.hidden = typeMismatch || companyMismatch;
+        });
+        manualContractorSelect.value = "";
+      };
+
+      const syncManualFilters = () => {
+        const selectedType = manualTypeSelect.value || "Contratista";
+        const isVisitor = selectedType === "Visitante";
+        const typeLabels = {
+          "": "Personal",
+          Contratista: "Contratista",
+          Transportista: "Transportista",
+          Proveedor: "Proveedor",
+          Visitante: "Visitante"
+        };
+        const currentLabel = typeLabels[selectedType] || "Personal";
+        manualPersonLabel.textContent = currentLabel;
+        manualContractorPlaceholder.textContent = selectedType ? `Selecciona un ${currentLabel.toLowerCase()}` : "Selecciona personal";
+        manualCompanyField.style.display = isVisitor ? "none" : "grid";
+        if (isVisitor) manualCompanySelect.value = "";
+        filterManualContractors();
+      };
+
+      const openManualModal = () => {
+        manualBackdrop.classList.remove("is-hidden");
+        window.setTimeout(() => manualCompanySelect.focus(), 60);
+      };
+
+      const closeManualModal = () => {
+        manualBackdrop.classList.add("is-hidden");
+      };
+
+      launchers.forEach((button) => {
+        button.addEventListener("click", () => {
+          openModal(button.dataset.qrAction, button.dataset.qrTitle, button.dataset.qrButton);
+        });
+      });
+
+      manualLaunch.addEventListener("click", openManualModal);
+      manualClose.addEventListener("click", closeManualModal);
+      manualBackdrop.addEventListener("click", (event) => {
+        if (event.target === manualBackdrop) {
+          closeManualModal();
+        }
+      });
+      manualTypeSelect.addEventListener("change", syncManualFilters);
+      manualCompanySelect.addEventListener("change", filterManualContractors);
+      syncManualFilters();
+
+      close.addEventListener("click", closeModal);
+      backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop) {
+          closeModal();
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !backdrop.classList.contains("is-hidden")) {
+          closeModal();
+        }
+        if (event.key === "Escape" && !manualBackdrop.classList.contains("is-hidden")) {
+          closeManualModal();
+        }
+      });
+    })();
+  </script>
+{% endblock %}

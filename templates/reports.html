@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Reportes | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid single-column">
+    <article class="card">
+      <div class="section-head">
+        <h2>Modulo de reportes</h2>
+        <a
+          class="button-link"
+          href="{{ url_for('export_reports', report_type=selected_report_type, date_from=date_from, date_to=date_to) }}"
+        >
+          Exportar a Excel
+        </a>
+      </div>
+      <form method="get" class="toolbar-filter reports-filter">
+        <label>
+          Tipo de reporte
+          <select name="report_type">
+            {% for report_value, report_label in report_types %}
+              <option value="{{ report_value }}" {% if selected_report_type == report_value %}selected{% endif %}>{{ report_label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Fecha inicial
+          <input type="date" name="date_from" value="{{ date_from }}">
+        </label>
+        <label>
+          Fecha final
+          <input type="date" name="date_to" value="{{ date_to }}">
+        </label>
+        <div class="toolbar-actions">
+          <button type="submit">Aplicar filtros</button>
+          <a class="ghost-button" href="{{ url_for('reports') }}">Limpiar</a>
+        </div>
+      </form>
+      <div class="mini-card focus-card">
+        <strong>{{ report_title }}</strong>
+        <span>Total de registros: {{ rows|length }}</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="section-head">
+        <h2>Vista previa</h2>
+      </div>
+      {% if rows %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {% for header in headers %}
+                  <th>{{ header }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+                <tr>
+                  {% for value in row %}
+                    <td>{{ value }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No hay registros para los filtros seleccionados.</p>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

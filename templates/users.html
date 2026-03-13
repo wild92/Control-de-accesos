@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Usuarios | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid two-columns">
+    <article class="card">
+      <div class="section-head">
+        <h2>Nuevo usuario</h2>
+      </div>
+      <form method="post" class="form-stack">
+        <label>
+          Usuario
+          <input type="text" name="username" placeholder="usuario" required>
+        </label>
+        <label>
+          Nombre completo
+          <input type="text" name="full_name" placeholder="Nombre del usuario" required>
+        </label>
+        <label>
+          Rol
+          <select name="role" required>
+            {% for role_value, role_label in user_roles %}
+              <option value="{{ role_value }}">{{ role_label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Contrasena
+          <input type="password" name="password" placeholder="Contrasena temporal" required>
+        </label>
+        <button type="submit">Guardar usuario</button>
+      </form>
+    </article>
+
+    <article class="card">
+      <div class="section-head">
+        <h2>Usuarios registrados</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Nombre</th>
+              <th>Rol</th>
+              <th>Estatus</th>
+              <th>Alta</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in users %}
+              <tr>
+                <td>{{ item.username }}</td>
+                <td>{{ item.full_name }}</td>
+                <td>{{ item.role|title }}</td>
+                <td>{{ "Activo" if item.is_active else "Inactivo" }}</td>
+                <td>{{ item.created_at.replace('T', ' ') }}</td>
+                <td><a class="table-link" href="{{ url_for('edit_user', user_id=item.id) }}">Editar</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+{% endblock %}

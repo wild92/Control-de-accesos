@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Amonestaciones | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid two-columns">
+    <article class="card">
+      <div class="section-head">
+        <h2>Nueva amonestacion</h2>
+      </div>
+      <form method="post" class="form-stack">
+        <label>
+          Buscar personal
+          <input type="text" id="warning-person-search" placeholder="Busca por nombre, empresa, RFC o CURP">
+        </label>
+        <p class="helper-text">Puedes escribir el nombre, la empresa, el RFC de la empresa o la CURP para filtrar rapidamente el personal disponible.</p>
+        <label>
+          Personal
+          <select name="contractor_id" id="warning-person-select" required>
+            <option value="">Selecciona personal</option>
+            {% for person in personnel_rows %}
+              <option
+                value="{{ person.id }}"
+                data-search="{{ (person.full_name ~ ' ' ~ person.personnel_type ~ ' ' ~ person.company ~ ' ' ~ (person.rfc or '') ~ ' ' ~ (person.curp or ''))|lower }}"
+              >
+                {{ person.full_name }} - {{ person.personnel_type }} - {{ person.company }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Fecha de amonestacion
+          <input type="date" name="warning_date" value="{{ today_iso }}" max="{{ today_iso }}" required>
+        </label>
+        <label>
+          Motivo
+          <input type="text" name="warning_reason" placeholder="Motivo de la amonestacion" required>
+        </label>
+        <label>
+          Comentario
+          <textarea name="warning_comment" rows="4" placeholder="Detalle adicional"></textarea>
+        </label>
+        <button type="submit">Guardar amonestacion</button>
+      </form>
+    </article>
+
+    <article class="card">
+      <div class="section-head">
+        <h2>Resumen</h2>
+      </div>
+      <div class="mini-card focus-card">
+        <strong>Total de amonestaciones</strong>
+        <span>{{ warning_rows|length }}</span>
+      </div>
+      <p class="helper-text">Este modulo aplica para contratistas, transportistas y proveedores. Los visitantes no entran en amonestaciones.</p>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Historial de amonestaciones</h2>
+    </div>
+    {% if warning_rows %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Nombre</th>
+              <th>Tipo</th>
+              <th>Empresa</th>
+              <th>Gafete</th>
+              <th>Capturo</th>
+              <th>Motivo</th>
+              <th>Comentario</th>
+              {% if current_user.role in ('admin', 'supervisor') %}
+                <th>Acciones</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in warning_rows %}
+              <tr>
+                <td>{{ item.warning_date }}</td>
+                <td>{{ item.full_name }}</td>
+                <td>{{ item.personnel_type }}</td>
+                <td>{{ item.company }}</td>
+                <td>{{ item.badge_id }}</td>
+                <td>{{ item.created_by }}</td>
+                <td>{{ item.warning_reason }}</td>
+                <td>{{ item.warning_comment or "-" }}</td>
+                {% if current_user.role in ('admin', 'supervisor') %}
+                  <td class="actions-cell">
+                    <form method="post" action="{{ url_for('delete_warning', warning_id=item.id) }}" onsubmit="return confirm('Se eliminara esta amonestacion. Continuar?');">
+                      <button type="submit" class="danger-button">Eliminar</button>
+                    </form>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">Aun no hay amonestaciones registradas.</p>
+    {% endif %}
+  </section>
+  <script>
+    (() => {
+      const searchInput = document.getElementById("warning-person-search");
+      const select = document.getElementById("warning-person-select");
+      if (!searchInput || !select) return;
+
+      const originalOptions = Array.from(select.options).map((option) => ({
+        value: option.value,
+        text: option.textContent,
+        search: option.dataset.search || option.textContent.toLowerCase(),
+        selected: option.selected,
+      }));
+
+      const renderOptions = (term) => {
+        const normalized = term.trim().toLowerCase();
+        const currentValue = select.value;
+        const filtered = originalOptions.filter((option, index) => {
+          if (index === 0) return true;
+          return option.search.includes(normalized);
+        });
+
+        select.innerHTML = "";
+        filtered.forEach((option) => {
+          const element = document.createElement("option");
+          element.value = option.value;
+          element.textContent = option.text;
+          if (option.value === currentValue) {
+            element.selected = true;
+          }
+          select.appendChild(element);
+        });
+
+        if (select.options.length === 1 && normalized) {
+          const emptyOption = document.createElement("option");
+          emptyOption.value = "";
+          emptyOption.textContent = "Sin coincidencias";
+          select.appendChild(emptyOption);
+          select.value = "";
+        }
+      };
+
+      searchInput.addEventListener("input", () => renderOptions(searchInput.value));
+    })();
+  </script>
+{% endblock %}

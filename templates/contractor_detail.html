@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Ficha del contratista | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid two-columns contractor-detail-grid">
+    <article class="card">
+      <div class="section-head">
+        <h2>Ficha del contratista</h2>
+        <div class="toolbar-actions">
+          <a class="button-link" href="{{ url_for('label', contractor_id=contractor.id) }}" target="_blank">Generar gafete</a>
+          <a class="ghost-button" href="{{ url_for('edit_contractor', contractor_id=contractor.id) }}">Editar</a>
+        </div>
+      </div>
+      <div class="contractor-profile">
+        <div class="contractor-photo-box">
+          {% if contractor.photo_path %}
+            <img src="{{ url_for('static', filename=contractor.photo_path) }}" alt="Foto de {{ contractor.full_name }}">
+          {% else %}
+            <div class="photo-fallback">{{ contractor.full_name[:1] }}</div>
+          {% endif %}
+        </div>
+        <div class="contractor-summary">
+          <h3>{{ contractor.full_name }}</h3>
+          <span>Tipo: {{ contractor.personnel_type }}</span>
+          <span>Gafete: {{ contractor.badge_id }}</span>
+          <span>Empresa: {{ contractor.company }}</span>
+          <span>RFC: {{ contractor.rfc }}</span>
+          <span>CURP: {{ contractor.curp or "-" }}</span>
+          <span>Celular: {{ contractor.phone or "-" }}</span>
+          <span class="status-pill status-{{ badge_tone }}">{{ badge_status }}</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="section-head">
+        <h2>Registrar curso</h2>
+        <a class="ghost-button" href="{{ url_for('courses') }}">Catalogo</a>
+      </div>
+      <form method="post" action="{{ url_for('add_contractor_course', contractor_id=contractor.id) }}" class="form-stack" enctype="multipart/form-data">
+        <label>
+          Curso
+          <select name="course_catalog_id" required>
+            <option value="">Selecciona un curso</option>
+            {% for course in available_courses %}
+              <option value="{{ course.id }}">{{ course.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Fecha en que lo tomo
+          <input type="date" name="taken_on" value="{{ today_iso }}" max="{{ today_iso }}" required>
+        </label>
+        <label>
+          Documento del curso
+          <input type="file" name="document" accept=".pdf,.png,.jpg,.jpeg,.webp" required>
+        </label>
+        <p class="helper-text">El sistema calcula automaticamente el vencimiento a 1 ano a partir de la fecha del curso. Si falta un curso, primero agregalo en Catalogo.</p>
+        <button type="submit">Guardar curso</button>
+      </form>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Cursos tomados</h2>
+    </div>
+    {% if courses %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Curso</th>
+              <th>Fecha tomada</th>
+              <th>Vence</th>
+              <th>Estatus</th>
+              <th>Documento</th>
+              {% if current_user.role in ('admin', 'supervisor') %}
+                <th>Acciones</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for course in courses %}
+              <tr>
+                <td>{{ course.course_name }}</td>
+                <td>{{ course.taken_on }}</td>
+                <td>{{ course.expires_on }}</td>
+                <td><span class="status-pill status-{{ 'success' if course.is_current else 'error' }}">{{ course.status_label }}</span></td>
+                <td><a class="table-link" href="{{ url_for('static', filename=course.document_path) }}" target="_blank">Abrir</a></td>
+                {% if current_user.role in ('admin', 'supervisor') %}
+                  <td class="actions-cell">
+                    <form method="post" action="{{ url_for('delete_contractor_course', course_id=course.id) }}" onsubmit="return confirm('Se eliminara este curso y su documento. Continuar?');">
+                      <button type="submit" class="danger-button">Eliminar</button>
+                    </form>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">Este contratista aun no tiene cursos registrados.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Historial de bloqueos</h2>
+    </div>
+    {% if block_history %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha bloqueo</th>
+              <th>Duracion</th>
+              <th>Hasta</th>
+              <th>Motivo</th>
+              <th>Comentario</th>
+              {% if current_user.role in ('admin', 'supervisor') %}
+                <th>Acciones</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in block_history %}
+              <tr>
+                <td>{{ item.blocked_on.replace('T', ' ') }}</td>
+                <td>{{ item.duration_label }}</td>
+                <td>{{ item.blocked_until or "Indefinido" }}</td>
+                <td>{{ item.block_reason }}</td>
+                <td>{{ item.block_comment or "-" }}</td>
+                {% if current_user.role in ('admin', 'supervisor') %}
+                  <td class="actions-cell">
+                    <form method="post" action="{{ url_for('delete_block_history', history_id=item.id) }}" onsubmit="return confirm('Se eliminara este registro del historial. Continuar?');">
+                      <button type="submit" class="danger-button">Borrar</button>
+                    </form>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">Este personal aun no tiene bloqueos registrados.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Amonestaciones</h2>
+      <a class="ghost-button" href="{{ url_for('warnings') }}">Ir a amonestaciones</a>
+    </div>
+    {% if warning_history %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Motivo</th>
+              <th>Comentario</th>
+              <th>Capturo</th>
+              {% if current_user.role in ('admin', 'supervisor') %}
+                <th>Acciones</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in warning_history %}
+              <tr>
+                <td>{{ item.warning_date }}</td>
+                <td>{{ item.warning_reason }}</td>
+                <td>{{ item.warning_comment or "-" }}</td>
+                <td>{{ item.created_by }}</td>
+                {% if current_user.role in ('admin', 'supervisor') %}
+                  <td class="actions-cell">
+                    <form method="post" action="{{ url_for('delete_warning', warning_id=item.id) }}" onsubmit="return confirm('Se eliminara esta amonestacion. Continuar?');">
+                      <button type="submit" class="danger-button">Eliminar</button>
+                    </form>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">Este personal aun no tiene amonestaciones registradas.</p>
+    {% endif %}
+  </section>
+{% endblock %}

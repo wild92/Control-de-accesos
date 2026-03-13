@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Control de Contratistas{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    {% if current_user %}
+    <header class="topbar">
+      <div class="topbar-brand">
+        {% if branding.logo_path %}
+          <img
+            class="topbar-logo"
+            src="{{ url_for('static', filename=branding.logo_path, v=branding.logo_version or 1) }}"
+            alt="Logo del sistema"
+          >
+        {% endif %}
+        <div>
+          <p class="eyebrow">Acceso y seguridad</p>
+          <h1>Control de entradas de contratistas</h1>
+        </div>
+      </div>
+      <nav>
+        <a href="{{ url_for('index') }}">Inicio</a>
+        <a href="{{ url_for('companies') }}">Empresas</a>
+        <a href="{{ url_for('courses') }}">Cursos</a>
+        <a href="{{ url_for('contractors') }}">Personal registrado</a>
+        <a href="{{ url_for('warnings') }}">Amonestaciones</a>
+        <a href="{{ url_for('reports') }}">Reportes</a>
+        <a href="{{ url_for('entries') }}">Nueva entrada</a>
+        {% if current_user.role == 'admin' %}
+          <a href="{{ url_for('users') }}">Usuarios</a>
+        {% endif %}
+        {% if current_user.role in ('admin', 'supervisor') %}
+          <a href="{{ url_for('audit_logs') }}">Bitacora</a>
+        {% endif %}
+        {% if current_user.role == 'admin' %}
+          <a href="{{ url_for('branding_settings') }}">Logo</a>
+        {% endif %}
+      </nav>
+      <div class="session-chip">
+        <strong>{{ current_user.full_name }}</strong>
+        <span>{{ current_user.role|title }}</span>
+        <a class="ghost-button" href="{{ url_for('logout') }}">Salir</a>
+      </div>
+    </header>
+    {% endif %}
+
+    <main class="page">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for category, message in messages %}
+              <article class="flash flash-{{ category }}">{{ message }}</article>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Bitacora | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="card">
+    <div class="section-head">
+      <h2>Bitacora de actividad</h2>
+    </div>
+    <p class="helper-text">Aqui puedes ver quien realizo altas, ediciones, eliminaciones, bloqueos, accesos y otros movimientos importantes del sistema.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Usuario</th>
+            <th>Accion</th>
+            <th>Entidad</th>
+            <th>ID</th>
+            <th>Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in audit_logs %}
+            <tr>
+              <td>{{ item.created_at.replace('T', ' ') }}</td>
+              <td>{{ item.username }}</td>
+              <td>{{ item.action_type }}</td>
+              <td>{{ item.entity_type }}</td>
+              <td>{{ item.entity_id or "-" }}</td>
+              <td>{{ item.details or "-" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

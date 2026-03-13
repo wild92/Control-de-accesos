@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Editar personal | Control de Contratistas{% endblock %}
+{% block content %}
+  <section class="grid single-column">
+    <article class="card">
+      <div class="section-head">
+        <h2>Editar personal</h2>
+        <a class="button-link" href="{{ url_for('contractors') }}">Volver</a>
+      </div>
+      <form method="post" class="form-stack edit-person-form" enctype="multipart/form-data">
+        <div class="edit-person-grid">
+          <label>
+            Nombre completo
+            <input type="text" name="full_name" value="{{ contractor.full_name }}" required>
+          </label>
+          <label>
+            Tipo de personal
+            <select name="personnel_type" id="edit-personnel-type" required>
+              {% for personnel_type in personnel_types %}
+                <option value="{{ personnel_type }}" {% if contractor.personnel_type == personnel_type %}selected{% endif %}>{{ personnel_type }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            CURP
+            <input type="text" name="curp" value="{{ contractor.curp or '' }}" maxlength="18" required>
+          </label>
+          <label>
+            Numero celular
+            <input type="text" name="phone" value="{{ contractor.phone or '' }}" required>
+          </label>
+          <label class="full-width">
+            Foto del personal
+            <input type="file" name="photo" accept=".png,.jpg,.jpeg,.webp">
+          </label>
+          <div class="camera-capture-panel full-width">
+            <input type="hidden" name="captured_photo_data" id="edit-captured-photo-data">
+            <div class="camera-capture-layout">
+              <div class="camera-capture-controls">
+                <div class="camera-capture-actions">
+                  <button type="button" class="ghost-button" id="edit-open-camera">Usar camara</button>
+                  <button type="button" class="ghost-button is-hidden" id="edit-capture-photo">Tomar foto</button>
+                  <button type="button" class="ghost-button is-hidden" id="edit-close-camera">Cerrar camara</button>
+                </div>
+                <div class="camera-stage is-hidden" id="edit-camera-stage">
+                  <video id="edit-camera-video" autoplay playsinline muted></video>
+                </div>
+                <p class="helper-text">Si tomas una nueva foto, reemplazara la actual.</p>
+              </div>
+              <div class="camera-preview-panel">
+                <p class="camera-preview-title">Vista previa</p>
+                <div class="camera-preview-box" id="edit-camera-preview-box">
+                  <img
+                    id="edit-camera-preview"
+                    alt="Vista previa de la foto del personal"
+                    {% if contractor.photo_path %}
+                      src="{{ url_for('static', filename=contractor.photo_path) }}"
+                    {% endif %}
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+          <label id="edit-company-field" class="full-width">
+            Empresa registrada
+            <select name="company_id" id="edit-company-select" required>
+              <option value="">Selecciona una empresa</option>
+              {% for company in companies %}
+                <option value="{{ company.id }}" {% if contractor.company_id == company.id %}selected{% endif %}>
+                  {{ company.name }} - {{ company.rfc }}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <p class="helper-text">Si no cargas una nueva foto, se conserva la actual.</p>
+        <p class="helper-text">La clave del contratista se conserva. Si cambias de empresa, no se regenera automaticamente.</p>
+        <button type="submit">Guardar cambios</button>
+      </form>
+      <p class="helper-text">Los cursos y sus documentos se administran desde la ficha del contratista.</p>
+    </article>
+  </section>
+  <script>
+    (() => {
+      const typeSelect = document.getElementById("edit-personnel-type");
+      const companyField = document.getElementById("edit-company-field");
+      const companySelect = document.getElementById("edit-company-select");
+      const openCamera = document.getElementById("edit-open-camera");
+      const capturePhoto = document.getElementById("edit-capture-photo");
+      const closeCamera = document.getElementById("edit-close-camera");
+      const stage = document.getElementById("edit-camera-stage");
+      const video = document.getElementById("edit-camera-video");
+      const previewBox = document.getElementById("edit-camera-preview-box");
+      const preview = document.getElementById("edit-camera-preview");
+      const capturedPhotoData = document.getElementById("edit-captured-photo-data");
+      const defaultPhoto = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 320'><rect width='320' height='320' rx='32' fill='%23f2f6fa'/><circle cx='160' cy='118' r='52' fill='%23c6d2de'/><path d='M80 262c16-48 58-74 80-74s64 26 80 74' fill='%23d6e0e8'/><rect x='68' y='46' width='184' height='228' rx='24' fill='none' stroke='%23b7c5d3' stroke-width='10'/></svg>";
+      let stream;
+      if (!typeSelect || !companyField || !companySelect) return;
+      if (!preview.getAttribute("src")) {
+        preview.src = defaultPhoto;
+      }
+
+      const syncCompanyRequirement = () => {
+        const isVisitor = typeSelect.value === "Visitante";
+        companyField.style.display = isVisitor ? "none" : "grid";
+        companySelect.required = !isVisitor;
+        if (isVisitor) companySelect.value = "";
+      };
+
+      typeSelect.addEventListener("change", syncCompanyRequirement);
+      syncCompanyRequirement();
+
+      const stopCamera = () => {
+        if (stream) {
+          stream.getTracks().forEach((track) => track.stop());
+          stream = null;
+        }
+        if (video) video.srcObject = null;
+        stage?.classList.add("is-hidden");
+        capturePhoto?.classList.add("is-hidden");
+        closeCamera?.classList.add("is-hidden");
+      };
+
+      openCamera?.addEventListener("click", async () => {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+          video.srcObject = stream;
+          stage.classList.remove("is-hidden");
+          capturePhoto.classList.remove("is-hidden");
+          closeCamera.classList.remove("is-hidden");
+        } catch (error) {
+          alert("No se pudo abrir la camara del equipo.");
+        }
+      });
+
+      capturePhoto?.addEventListener("click", () => {
+        if (!video.videoWidth || !video.videoHeight) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext("2d");
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        capturedPhotoData.value = dataUrl;
+        preview.src = dataUrl;
+        stopCamera();
+      });
+
+      closeCamera?.addEventListener("click", stopCamera);
+      window.addEventListener("beforeunload", stopCamera);
+    })();
+  </script>
+{% endblock %}
